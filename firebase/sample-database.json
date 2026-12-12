@@ -1,0 +1,79 @@
+{
+  "pandal": {
+    "current": {
+      "esp32Online": true,
+      "systemStatus": "SAFE",
+      "densityPercent": 42.5,
+      "emergencyEvacuation": false,
+      "buzzerActive": false,
+      "wifiRssi": -56,
+      "lastUpdated": 1760000000000
+    },
+    "crowd": {
+      "totalEntries": 415,
+      "totalExits": 160,
+      "occupancy": 255,
+      "rejectedEntries": 0,
+      "recentEntryRatePerMin": 10.5,
+      "recentExitRatePerMin": 7.0,
+      "recentNetEntryRatePerMin": 3.5,
+      "lastDirection": "Gate 1: A -> B (ENTRY)"
+    },
+    "environment": {
+      "temperature": 29.4,
+      "humidity": 61.0,
+      "mq2Value": 152,
+      "mq135Value": 198,
+      "flameDetected": false,
+      "sensorsConnected": {
+        "mq135": true,
+        "mq2": true,
+        "flame": true,
+        "dht11": true
+      }
+    },
+    "gates": {
+      "gate1": "OPEN",
+      "gate2": "OPEN",
+      "controlMode": "AUTO",
+      "history": [
+        {
+          "id": "init-1",
+          "time": "18:00",
+          "gate": "Gate 1 & Gate 2",
+          "action": "OPEN",
+          "reason": "ESP32 booted — Automatic safety monitoring active"
+        }
+      ]
+    },
+    "lighting": {
+      "ldrValue": 685,
+      "isDark": false,
+      "autoLighting": true,
+      "lightsOn": false,
+      "ledStripStatus": "STANDBY (Daylight)"
+    },
+    "alerts": {
+      "boot-1": {
+        "type": "System startup",
+        "description": "ESP32 safety controller connected to Firebase Realtime Database.",
+        "severity": "Information",
+        "timestamp": 1760000000000,
+        "acknowledged": false
+      }
+    },
+    "settings": {
+      "maxCapacity": 600,
+      "cautionThreshold": 60,
+      "dangerThreshold": 85,
+      "tempWarningThreshold": 38,
+      "tempCriticalThreshold": 45,
+      "mq2WarningThreshold": 450,
+      "mq2DangerThreshold": 750,
+      "mq135WarningThreshold": 420,
+      "mq135DangerThreshold": 720,
+      "surgeEntriesPerMin": 25,
+      "buzzerEnabled": true
+    }
+  }
+}

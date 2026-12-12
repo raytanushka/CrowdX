@@ -1,0 +1,31 @@
+{
+  "rules": {
+    "pandal": {
+      ".read": "auth != null",
+      ".write": "auth != null",
+      "current": {
+        ".validate": "newData.hasChildren(['esp32Online', 'densityPercent', 'lastUpdated']) && newData.child('densityPercent').isNumber() && newData.child('densityPercent').val() >= 0"
+      },
+      "crowd": {
+        ".validate": "newData.hasChildren(['totalEntries', 'totalExits', 'occupancy']) && newData.child('totalEntries').isNumber() && newData.child('totalEntries').val() >= 0 && newData.child('totalExits').isNumber() && newData.child('totalExits').val() >= 0 && newData.child('occupancy').isNumber() && newData.child('occupancy').val() >= 0"
+      },
+      "environment": {
+        ".validate": "newData.hasChildren(['temperature', 'humidity', 'mq2Value', 'mq135Value', 'flameDetected'])"
+      },
+      "gates": {
+        ".validate": "newData.hasChildren(['gate1', 'gate2'])"
+      },
+      "lighting": {
+        ".validate": "newData.hasChildren(['ldrValue', 'isDark', 'lightsOn'])"
+      },
+      "alerts": {
+        "$alertId": {
+          ".validate": "newData.hasChildren(['type', 'severity', 'timestamp'])"
+        }
+      },
+      "settings": {
+        ".validate": "newData.hasChildren(['maxCapacity', 'cautionThreshold', 'dangerThreshold']) && newData.child('maxCapacity').isNumber() && newData.child('maxCapacity').val() > 0"
+      }
+    }
+  }
+}
