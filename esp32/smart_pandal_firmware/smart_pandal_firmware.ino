@@ -33,8 +33,15 @@
 #include "addons/RTDBHelper.h"
 
 #include "config.h"
+#include "GateCounter.h"
 
-// --- Hardware Objects ---
+// --- Firebase Objects ---
+FirebaseData fbdo;
+FirebaseAuth auth;
+FirebaseConfig fbConfig;
+
+bool signupOK = false;
+bool firebaseReady = false;
 DHT dht(DHT_DATA_PIN, DHT_TYPE);
 Servo gate1Servo;
 Servo gate2Servo;
@@ -42,23 +49,71 @@ Adafruit_NeoPixel strip(LED_STRIP_COUNT, LED_STRIP_PIN, NEO_GRB + NEO_KHZ800);
 Adafruit_SSD1306 display(OLED_WIDTH, OLED_HEIGHT, &Wire, -1);
 
 // --- Firebase Objects ---
-FirebaseData fbdo;
-FirebaseAuth auth;
-FirebaseConfig fbConfig;
-bool firebaseReady = false;
+
+void connectWiFiAndFirebase() {
+
+  WiFi.mode(WIFI_STA);
+  WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
+
+  Serial.print("[WIFI] Connecting");
+
+  unsigned long start = millis();
+
+  while (WiFi.status() != WL_CONNECTED &&
+         millis() - start < 5000) {
+    delay(250);
+    Serial.print(".");
+  }
+
+  Serial.println();
+
+  if (WiFi.status() == WL_CONNECTED) {
+    Serial.println("[WIFI] Connected!");
+    Serial.println(WiFi.localIP());
+  } else {
+    Serial.println("[WIFI] Not connected. Will retry later.");
+  }
+
+  // Firebase configuration
+  fbConfig.api_key = FIREBASE_API_KEY;
+  fbConfig.database_url = FIREBASE_DATABASE_URL;
+
+  fbConfig.token_status_callback = tokenStatusCallback;
+
+  // Reconnect WiFi automatically
+  Firebase.reconnectWiFi(true);
+
+  // Buffer configuration
+  fbdo.setBSSLBufferSize(4096, 1024);
+
+  // Anonymous authentication
+  Serial.println("[FIREBASE] Creating anonymous account...");
+
+  if (Firebase.signUp(&fbConfig, &auth, "", "")) {
+
+    Serial.println("[FIREBASE] Anonymous authentication successful!");
+
+    signupOK = true;
+
+  } else {
+
+    Serial.println("[FIREBASE] Anonymous authentication failed!");
+
+    Serial.println(
+      fbConfig.signer.signupError.message.c_str()
+    );
+
+    signupOK = false;
+  }
+
+  // Initialize Firebase
+  Firebase.begin(&fbConfig, &auth);
+
+  firebaseReady = signupOK;
+}
+
 
 // --- IR Direction State Machine ---
-enum IrSeqState { IR_IDLE, IR_WAIT_B_FOR_ENTRY, IR_WAIT_A_FOR_EXIT };
-
-struct GateCounter {
-  int pinA;
-  int pinB;
-  IrSeqState state;
-  unsigned long stateStartMs;
-  unsigned long lastTriggerMs;
-  bool prevA;
-  bool prevB;
-};
 
 GateCounter gate1Ir = {IR_G1_OUTSIDE_A_PIN, IR_G1_INSIDE_B_PIN, IR_IDLE, 0, 0, false, false};
 GateCounter gate2Ir = {IR_G2_OUTSIDE_A_PIN, IR_G2_INSIDE_B_PIN, IR_IDLE, 0, 0, false, false};
@@ -355,32 +410,7 @@ void updateOledDisplay() {
   display.display();
 }
 
-// ============================================================================
-// Wi-Fi & Firebase Realtime Database Sync
-// ============================================================================
-void connectWiFiAndFirebase() {
-  WiFi.mode(WIFI_STA);
-  WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
-  Serial.print("[WIFI] Connecting");
 
-  // Wait briefly during boot (max 5s) so local safety never hangs if Wi-Fi is unavailable
-  unsigned long start = millis();
-  while (WiFi.status() != WL_CONNECTED && millis() - start < 5000) {
-    delay(250);
-    Serial.print(".");
-  }
-  Serial.println();
-
-  fbConfig.api_key = FIREBASE_API_KEY;
-  fbConfig.database_url = FIREBASE_DATABASE_URL;
-  auth.user.email = FIREBASE_USER_EMAIL;
-  auth.user.password = FIREBASE_USER_PASSWORD;
-  fbConfig.token_status_callback = tokenStatusCallback;
-
-  Firebase.begin(&fbConfig, &auth);
-  Firebase.reconnectWiFi(true);
-  firebaseReady = true;
-}
 
 void syncWithFirebase() {
   if (WiFi.status() != WL_CONNECTED) {
@@ -388,7 +418,18 @@ void syncWithFirebase() {
     WiFi.reconnect();
     return;
   }
-  if (!firebaseReady || !Firebase.ready()) return;
+if (!firebaseReady) {
+  Serial.println("[FIREBASE] Sync skipped: firebaseReady is FALSE");
+  return;
+}
+
+if (!Firebase.ready()) {
+  Serial.println("[FIREBASE] Sync skipped: Firebase is NOT READY");
+  return;
+}
+  if (!Firebase.ready()) {
+    return;
+  }
 
   float densityPct = (maxCapacity > 0) ? ((float)occupancy / (float)maxCapacity) * 100.0f : 0.0f;
   String sysStatus = emergencyEvacuation ? "EVACUATE" : (crowdDanger ? "DANGER" : (densityPct >= cautionThreshold ? "CAUTION" : "SAFE"));
@@ -450,5 +491,18 @@ void syncWithFirebase() {
     if (settingsJson.get(result, "mq2WarningThreshold")) mq2WarnThreshold = result.intValue;
     if (settingsJson.get(result, "mq2DangerThreshold")) mq2DangerThreshold = result.intValue;
     if (settingsJson.get(result, "buzzerEnabled")) buzzerEnabled = result.boolValue;
+  }
+}
+
+void logFirebaseResult(const char* operation, bool success) {
+  Serial.print("[FIREBASE] ");
+  Serial.print(operation);
+  Serial.print(" : ");
+
+  if (success) {
+    Serial.println("SUCCESS");
+  } else {
+    Serial.print("FAILED | ");
+    Serial.println(fbdo.errorReason());
   }
 }

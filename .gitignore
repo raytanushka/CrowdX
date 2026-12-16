@@ -1,0 +1,15 @@
+# Environment variables
+.env
+.env.*
+!.env.example
+
+# Node
+node_modules/
+dist/
+
+# PlatformIO
+.pio/
+**/.pio/
+
+# OS
+.DS_Store

@@ -27,6 +27,8 @@ import { GateControlPage } from './pages/GateControlPage';
 import { LightingControlPage } from './pages/LightingControlPage';
 import { AlertsPage } from './pages/AlertsPage';
 import { SettingsPage } from './pages/SettingsPage';
+import { useArduinoSerial } from './hooks/useArduinoSerial';
+import { ArduinoSensorPanel } from './components/ArduinoSensorPanel';
 
 const SETTINGS_STORAGE_KEY = 'smart_pandal_settings_v1';
 
@@ -182,6 +184,7 @@ export default function App() {
   const [nowMs, setNowMs] = useState(() => Date.now());
 
   const firebaseConfigured = isFirebaseConfigured();
+  const arduino = useArduinoSerial();
 
   // Heartbeat clock for live staleness detection
   useEffect(() => {
@@ -372,6 +375,17 @@ export default function App() {
               settings={settings}
             />
           )}
+
+          {activePage === 'environment' && (
+  <ArduinoSensorPanel
+    connected={arduino.connected}
+    connecting={arduino.connecting}
+    error={arduino.error}
+    readings={arduino.readings}
+    onConnect={arduino.connect}
+    onDisconnect={arduino.disconnect}
+  />
+)}
 
           {activePage === 'gates' && (
             <GateControlPage
